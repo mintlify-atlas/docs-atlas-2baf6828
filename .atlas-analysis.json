@@ -1,0 +1,125 @@
+{
+  "projectType": "saas",
+  "projectName": "NetBird Selfservice",
+  "projectDescription": "A self-service web application for managing NetBird VPN network resources with approval workflows and Google OAuth authentication.",
+  "theme": "aspen",
+  "primaryColor": "#2563eb",
+  "lightColor": "#3b82f6",
+  "darkColor": "#1e40af",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/resource-management",
+              "features/approval-workflow",
+              "features/authentication",
+              "features/activity-logging"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/oauth-setup",
+              "guides/netbird-setup",
+              "guides/user-guide",
+              "guides/admin-guide"
+            ]
+          },
+          {
+            "group": "Security",
+            "pages": [
+              "security/overview",
+              "security/configuration",
+              "security/best-practices"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Services",
+            "pages": [
+              "api/netbird-service"
+            ]
+          },
+          {
+            "group": "Actions",
+            "pages": [
+              "api/actions/create-resource",
+              "api/actions/update-resource",
+              "api/actions/delete-resource",
+              "api/actions/approve-resource",
+              "api/actions/deny-resource",
+              "api/actions/request-resource",
+              "api/actions/cancel-request",
+              "api/actions/toggle-resource"
+            ]
+          },
+          {
+            "group": "Models",
+            "pages": [
+              "api/models/resource",
+              "api/models/pending-resource",
+              "api/models/resource-log",
+              "api/models/user"
+            ]
+          },
+          {
+            "group": "Validation",
+            "pages": [
+              "api/validation/resource-address"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Resource Management (IPs, CIDRs, domains)",
+    "Approval Workflow for non-admin users",
+    "Google OAuth Authentication",
+    "Domain Restriction for access control",
+    "Activity Logging for audit trails",
+    "Ownership Controls",
+    "Address Validation and Security Blocking",
+    "NetBird API Integration"
+  ],
+  "publicApiSurface": [
+    "NetbirdService::listResources()",
+    "NetbirdService::getResource()",
+    "NetbirdService::createResource()",
+    "NetbirdService::updateResource()",
+    "NetbirdService::deleteResource()",
+    "NetbirdService::listGroups()",
+    "CreateResourceAction::execute()",
+    "UpdateResourceAction::execute()",
+    "DeleteResourceAction::execute()",
+    "ApproveResourceAction::execute()",
+    "DenyResourceAction::execute()",
+    "RequestResourceAction::execute()",
+    "CancelResourceRequestAction::execute()",
+    "ToggleResourceAction::execute()",
+    "ValidResourceAddress validation rule",
+    "GET /login",
+    "GET /admin/oauth/redirect/google",
+    "GET /admin/oauth/callback/google",
+    "POST /logout",
+    "GET /",
+    "GET /resources/{pendingResource}/approve",
+    "GET /resources/{pendingResource}/deny"
+  ]
+}
