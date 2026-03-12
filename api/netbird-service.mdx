@@ -1,0 +1,712 @@
+---
+title: 'NetbirdService'
+description: 'Complete API reference for the NetbirdService class'
+---
+
+## Overview
+
+The `NetbirdService` class provides a PHP interface for interacting with the NetBird API. It handles resource management, group operations, and API authentication for the NetBird Self-Service platform.
+
+<Note>
+This service uses Laravel's HTTP client and automatically handles authentication via bearer token.
+</Note>
+
+## Constructor
+
+### `__construct()`
+
+Initializes a new NetbirdService instance with configuration from the application's config files.
+
+```php
+public function __construct()
+```
+
+**Configuration Required:**
+
+The constructor reads the following configuration values:
+
+- `netbird.api_url` - Base URL for the NetBird API
+- `netbird.api_token` - API authentication token
+- `netbird.network_id` - Network ID for resource operations
+
+<Warning>
+Ensure these configuration values are set in your `config/netbird.php` file before using this service.
+</Warning>
+
+**Example:**
+
+```php
+use App\Services\NetbirdService;
+
+$netbird = new NetbirdService();
+```
+
+---
+
+## Resource Management
+
+### `listResources()`
+
+Retrieves all resources in the configured network.
+
+```php
+public function listResources(): array
+```
+
+**Return Type:**
+
+<ResponseField name="return" type="array<int, array>">
+  Array of resource objects, each containing:
+  
+  <Expandable title="Resource Object Structure">
+    <ResponseField name="id" type="string" required>
+      Unique identifier for the resource
+    </ResponseField>
+    
+    <ResponseField name="name" type="string" required>
+      Display name of the resource
+    </ResponseField>
+    
+    <ResponseField name="address" type="string" required>
+      Network address or hostname of the resource
+    </ResponseField>
+    
+    <ResponseField name="description" type="string|null">
+      Optional description of the resource
+    </ResponseField>
+    
+    <ResponseField name="enabled" type="bool" required>
+      Whether the resource is currently enabled
+    </ResponseField>
+    
+    <ResponseField name="type" type="string" required>
+      Resource type identifier
+    </ResponseField>
+    
+    <ResponseField name="groups" type="array" required>
+      Array of group IDs associated with this resource
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Example:**
+
+```php
+$netbird = new NetbirdService();
+$resources = $netbird->listResources();
+
+foreach ($resources as $resource) {
+    echo "Resource: {$resource['name']} ({$resource['address']})\n";
+}
+```
+
+**Errors:**
+
+Throws `Illuminate\Http\Client\RequestException` if the API request fails.
+
+---
+
+### `getResource()`
+
+Retrieves a single resource by its ID.
+
+```php
+public function getResource(string $resourceId): array
+```
+
+**Parameters:**
+
+<ParamField path="resourceId" type="string" required>
+  The unique identifier of the resource to retrieve
+</ParamField>
+
+**Return Type:**
+
+<ResponseField name="return" type="array">
+  Resource object containing:
+  
+  <Expandable title="Resource Object Structure">
+    <ResponseField name="id" type="string" required>
+      Unique identifier for the resource
+    </ResponseField>
+    
+    <ResponseField name="name" type="string" required>
+      Display name of the resource
+    </ResponseField>
+    
+    <ResponseField name="address" type="string" required>
+      Network address or hostname of the resource
+    </ResponseField>
+    
+    <ResponseField name="description" type="string|null">
+      Optional description of the resource
+    </ResponseField>
+    
+    <ResponseField name="enabled" type="bool" required>
+      Whether the resource is currently enabled
+    </ResponseField>
+    
+    <ResponseField name="type" type="string" required>
+      Resource type identifier
+    </ResponseField>
+    
+    <ResponseField name="groups" type="array" required>
+      Array of group IDs associated with this resource
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Example:**
+
+```php
+$netbird = new NetbirdService();
+$resource = $netbird->getResource('res_abc123');
+
+echo "Name: {$resource['name']}\n";
+echo "Address: {$resource['address']}\n";
+echo "Enabled: " . ($resource['enabled'] ? 'Yes' : 'No') . "\n";
+```
+
+**Errors:**
+
+Throws `Illuminate\Http\Client\RequestException` if:
+- The resource ID is not found
+- The API request fails
+- Authentication is invalid
+
+---
+
+### `createResource()`
+
+Creates a new resource in the network.
+
+```php
+public function createResource(
+    string $name,
+    string $address,
+    ?string $description = null,
+    bool $enabled = true,
+    array $groups = []
+): array
+```
+
+**Parameters:**
+
+<ParamField path="name" type="string" required>
+  Display name for the new resource
+</ParamField>
+
+<ParamField path="address" type="string" required>
+  Network address or hostname for the resource (e.g., `192.168.1.100` or `server.example.com`)
+</ParamField>
+
+<ParamField path="description" type="string|null" default="null">
+  Optional description of the resource
+</ParamField>
+
+<ParamField path="enabled" type="bool" default="true">
+  Whether the resource should be enabled upon creation
+</ParamField>
+
+<ParamField path="groups" type="array<string>" default="[]">
+  Array of group IDs to associate with this resource
+</ParamField>
+
+**Return Type:**
+
+<ResponseField name="return" type="array">
+  The newly created resource object with all fields populated, including the generated `id`
+  
+  <Expandable title="Resource Object Structure">
+    <ResponseField name="id" type="string" required>
+      Unique identifier for the newly created resource
+    </ResponseField>
+    
+    <ResponseField name="name" type="string" required>
+      Display name of the resource
+    </ResponseField>
+    
+    <ResponseField name="address" type="string" required>
+      Network address or hostname of the resource
+    </ResponseField>
+    
+    <ResponseField name="description" type="string|null">
+      Optional description of the resource
+    </ResponseField>
+    
+    <ResponseField name="enabled" type="bool" required>
+      Whether the resource is currently enabled
+    </ResponseField>
+    
+    <ResponseField name="type" type="string" required>
+      Resource type identifier
+    </ResponseField>
+    
+    <ResponseField name="groups" type="array" required>
+      Array of group IDs associated with this resource
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Example:**
+
+<CodeGroup>
+
+```php Basic Usage
+$netbird = new NetbirdService();
+
+$resource = $netbird->createResource(
+    name: 'Database Server',
+    address: '10.0.1.50'
+);
+
+echo "Created resource with ID: {$resource['id']}\n";
+```
+
+```php With All Parameters
+$netbird = new NetbirdService();
+
+$resource = $netbird->createResource(
+    name: 'API Gateway',
+    address: 'api.internal.example.com',
+    description: 'Internal API gateway for microservices',
+    enabled: true,
+    groups: ['grp_developers', 'grp_ops']
+);
+
+echo "Created: {$resource['name']}\n";
+echo "Groups: " . implode(', ', $resource['groups']) . "\n";
+```
+
+```php Disabled Resource
+$netbird = new NetbirdService();
+
+$resource = $netbird->createResource(
+    name: 'Staging Server',
+    address: '192.168.10.100',
+    description: 'Staging environment - currently offline',
+    enabled: false
+);
+```
+
+</CodeGroup>
+
+**Errors:**
+
+Throws `Illuminate\Http\Client\RequestException` if:
+- Required parameters are missing or invalid
+- The address is already in use
+- The API request fails
+- Authentication is invalid
+
+---
+
+### `updateResource()`
+
+Updates an existing resource with new values.
+
+```php
+public function updateResource(
+    string $resourceId,
+    string $name,
+    string $address,
+    ?string $description = null,
+    bool $enabled = true,
+    array $groups = []
+): array
+```
+
+**Parameters:**
+
+<ParamField path="resourceId" type="string" required>
+  The unique identifier of the resource to update
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  Updated display name for the resource
+</ParamField>
+
+<ParamField path="address" type="string" required>
+  Updated network address or hostname for the resource
+</ParamField>
+
+<ParamField path="description" type="string|null" default="null">
+  Updated description of the resource
+</ParamField>
+
+<ParamField path="enabled" type="bool" default="true">
+  Whether the resource should be enabled
+</ParamField>
+
+<ParamField path="groups" type="array<string>" default="[]">
+  Updated array of group IDs to associate with this resource
+</ParamField>
+
+<Note>
+All resource fields are updated with each call. To preserve existing values, retrieve the current resource first using `getResource()` and pass the existing values for fields you don't want to change.
+</Note>
+
+**Return Type:**
+
+<ResponseField name="return" type="array">
+  The updated resource object with all current values
+  
+  <Expandable title="Resource Object Structure">
+    <ResponseField name="id" type="string" required>
+      Unique identifier for the resource (unchanged)
+    </ResponseField>
+    
+    <ResponseField name="name" type="string" required>
+      Updated display name of the resource
+    </ResponseField>
+    
+    <ResponseField name="address" type="string" required>
+      Updated network address or hostname
+    </ResponseField>
+    
+    <ResponseField name="description" type="string|null">
+      Updated description of the resource
+    </ResponseField>
+    
+    <ResponseField name="enabled" type="bool" required>
+      Current enabled status
+    </ResponseField>
+    
+    <ResponseField name="type" type="string" required>
+      Resource type identifier
+    </ResponseField>
+    
+    <ResponseField name="groups" type="array" required>
+      Updated array of group IDs
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Example:**
+
+<CodeGroup>
+
+```php Update Name and Address
+$netbird = new NetbirdService();
+
+// Get current resource
+$current = $netbird->getResource('res_abc123');
+
+// Update with new values
+$updated = $netbird->updateResource(
+    resourceId: 'res_abc123',
+    name: 'Production Database Server',
+    address: '10.0.1.51',
+    description: $current['description'],
+    enabled: $current['enabled'],
+    groups: $current['groups']
+);
+```
+
+```php Enable/Disable Resource
+$netbird = new NetbirdService();
+
+$current = $netbird->getResource('res_abc123');
+
+$updated = $netbird->updateResource(
+    resourceId: 'res_abc123',
+    name: $current['name'],
+    address: $current['address'],
+    description: $current['description'],
+    enabled: false, // Disable the resource
+    groups: $current['groups']
+);
+```
+
+```php Update Group Assignments
+$netbird = new NetbirdService();
+
+$current = $netbird->getResource('res_abc123');
+
+$updated = $netbird->updateResource(
+    resourceId: 'res_abc123',
+    name: $current['name'],
+    address: $current['address'],
+    description: $current['description'],
+    enabled: $current['enabled'],
+    groups: ['grp_admin', 'grp_developers', 'grp_qa']
+);
+```
+
+</CodeGroup>
+
+**Errors:**
+
+Throws `Illuminate\Http\Client\RequestException` if:
+- The resource ID is not found
+- Required parameters are missing or invalid
+- The API request fails
+- Authentication is invalid
+
+---
+
+### `deleteResource()`
+
+Deletes a resource from the network.
+
+```php
+public function deleteResource(string $resourceId): bool
+```
+
+**Parameters:**
+
+<ParamField path="resourceId" type="string" required>
+  The unique identifier of the resource to delete
+</ParamField>
+
+**Return Type:**
+
+<ResponseField name="return" type="bool">
+  Returns `true` if the resource was successfully deleted
+</ResponseField>
+
+<Warning>
+This operation is permanent and cannot be undone. Ensure you have the correct resource ID before calling this method.
+</Warning>
+
+**Example:**
+
+```php
+$netbird = new NetbirdService();
+
+try {
+    $success = $netbird->deleteResource('res_abc123');
+    
+    if ($success) {
+        echo "Resource deleted successfully\n";
+    }
+} catch (\Illuminate\Http\Client\RequestException $e) {
+    echo "Failed to delete resource: {$e->getMessage()}\n";
+}
+```
+
+**Errors:**
+
+Throws `Illuminate\Http\Client\RequestException` if:
+- The resource ID is not found
+- The resource cannot be deleted due to dependencies
+- The API request fails
+- Authentication is invalid
+
+---
+
+## Group Management
+
+### `listGroups()`
+
+Retrieves all available groups from the NetBird API.
+
+```php
+public function listGroups(): array
+```
+
+**Return Type:**
+
+<ResponseField name="return" type="array<int, array>">
+  Array of group objects, each containing:
+  
+  <Expandable title="Group Object Structure">
+    <ResponseField name="id" type="string" required>
+      Unique identifier for the group
+    </ResponseField>
+    
+    <ResponseField name="name" type="string" required>
+      Display name of the group
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<Note>
+Use this method to get available group IDs when creating or updating resources.
+</Note>
+
+**Example:**
+
+```php
+$netbird = new NetbirdService();
+$groups = $netbird->listGroups();
+
+echo "Available groups:\n";
+foreach ($groups as $group) {
+    echo "- {$group['name']} (ID: {$group['id']})\n";
+}
+```
+
+**Errors:**
+
+Throws `Illuminate\Http\Client\RequestException` if the API request fails.
+
+---
+
+## HTTP Client Configuration
+
+### Authentication
+
+The service uses token-based authentication with the NetBird API. Authentication is handled automatically through the private `client()` method.
+
+**Headers:**
+
+```php
+Authorization: Token {api_token}
+Accept: application/json
+Content-Type: application/json
+```
+
+### Base URL
+
+All API requests are made relative to the configured base URL (`netbird.api_url`).
+
+**Example Configuration:**
+
+```php config/netbird.php
+return [
+    'api_url' => env('NETBIRD_API_URL', 'https://api.netbird.io'),
+    'api_token' => env('NETBIRD_API_TOKEN'),
+    'network_id' => env('NETBIRD_NETWORK_ID'),
+];
+```
+
+### Error Handling
+
+All methods call `$response->throw()` which throws an `Illuminate\Http\Client\RequestException` for failed HTTP requests (4xx and 5xx status codes).
+
+**Example Error Handling:**
+
+```php
+use Illuminate\Http\Client\RequestException;
+
+$netbird = new NetbirdService();
+
+try {
+    $resource = $netbird->getResource('invalid_id');
+} catch (RequestException $e) {
+    $statusCode = $e->response->status();
+    $errorBody = $e->response->json();
+    
+    echo "API Error ({$statusCode}): {$errorBody['message']}\n";
+}
+```
+
+---
+
+## Usage Examples
+
+### Complete Resource Lifecycle
+
+```php
+use App\Services\NetbirdService;
+
+$netbird = new NetbirdService();
+
+// List all available groups
+$groups = $netbird->listGroups();
+$groupId = $groups[0]['id'];
+
+// Create a new resource
+$resource = $netbird->createResource(
+    name: 'Web Server',
+    address: '10.0.2.100',
+    description: 'Production web server',
+    enabled: true,
+    groups: [$groupId]
+);
+
+$resourceId = $resource['id'];
+echo "Created resource: {$resourceId}\n";
+
+// Retrieve the resource
+$retrieved = $netbird->getResource($resourceId);
+echo "Retrieved: {$retrieved['name']}\n";
+
+// Update the resource
+$updated = $netbird->updateResource(
+    resourceId: $resourceId,
+    name: 'Web Server - Updated',
+    address: '10.0.2.101',
+    description: 'Updated production web server',
+    enabled: true,
+    groups: [$groupId]
+);
+echo "Updated address to: {$updated['address']}\n";
+
+// List all resources
+$allResources = $netbird->listResources();
+echo "Total resources: " . count($allResources) . "\n";
+
+// Delete the resource
+$deleted = $netbird->deleteResource($resourceId);
+echo "Deleted: " . ($deleted ? 'success' : 'failed') . "\n";
+```
+
+### Bulk Operations
+
+```php
+use App\Services\NetbirdService;
+
+$netbird = new NetbirdService();
+
+// Create multiple resources
+$servers = [
+    ['name' => 'DB Primary', 'address' => '10.0.1.10'],
+    ['name' => 'DB Replica', 'address' => '10.0.1.11'],
+    ['name' => 'Cache Server', 'address' => '10.0.1.20'],
+];
+
+$createdResources = [];
+
+foreach ($servers as $server) {
+    $resource = $netbird->createResource(
+        name: $server['name'],
+        address: $server['address'],
+        enabled: true
+    );
+    
+    $createdResources[] = $resource['id'];
+}
+
+echo "Created " . count($createdResources) . " resources\n";
+```
+
+### Conditional Resource Management
+
+```php
+use App\Services\NetbirdService;
+
+$netbird = new NetbirdService();
+
+// Get all resources
+$resources = $netbird->listResources();
+
+// Disable all resources matching a pattern
+foreach ($resources as $resource) {
+    if (str_contains($resource['name'], 'Staging')) {
+        $netbird->updateResource(
+            resourceId: $resource['id'],
+            name: $resource['name'],
+            address: $resource['address'],
+            description: $resource['description'],
+            enabled: false, // Disable staging resources
+            groups: $resource['groups']
+        );
+        
+        echo "Disabled: {$resource['name']}\n";
+    }
+}
+```
+
+---
+
+## Source Reference
+
+**File:** `app/Services/NetbirdService.php`
+
+**Namespace:** `App\Services`
+
+**Dependencies:**
+- `Illuminate\Http\Client\PendingRequest`
+- `Illuminate\Support\Facades\Http`

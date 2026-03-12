@@ -1,97 +1,99 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "NetBird Selfservice"
+description: "A self-service web application for managing NetBird VPN network resources with approval workflows and Google OAuth authentication"
 ---
 
-## Setting up
+## Welcome to NetBird Selfservice
 
-Get your documentation site up and running in minutes.
+NetBird Selfservice is a Laravel-based web application that allows employees to request and manage VPN network resources. Built on top of NetBird's powerful VPN platform, it provides a streamlined approval workflow for adding IP addresses, subnets, and domains to your VPN network.
+
+<CardGroup cols={2}>
+  <Card
+    title="Quick Installation"
+    icon="download"
+    href="/installation"
+  >
+    Get NetBird Selfservice up and running in minutes
+  </Card>
+  <Card
+    title="Configuration Guide"
+    icon="gear"
+    href="/configuration"
+  >
+    Configure OAuth, NetBird API, and security settings
+  </Card>
+  <Card
+    title="User Guide"
+    icon="user"
+    href="/guides/user-guide"
+  >
+    Learn how to request and manage VPN resources
+  </Card>
+  <Card
+    title="Admin Guide"
+    icon="shield"
+    href="/guides/admin-guide"
+  >
+    Manage approvals and configure admin settings
+  </Card>
+</CardGroup>
+
+## Key Features
+
+NetBird Selfservice provides enterprise-grade resource management with built-in security and approval workflows.
+
+<CardGroup cols={2}>
+  <Card
+    title="Resource Management"
+    icon="network-wired"
+    href="/features/resource-management"
+  >
+    Add, edit, and delete VPN network resources including IPs, CIDRs, and domains
+  </Card>
+  <Card
+    title="Approval Workflow"
+    icon="circle-check"
+    href="/features/approval-workflow"
+  >
+    Non-admin users submit requests that require admin approval before deployment
+  </Card>
+  <Card
+    title="OAuth Authentication"
+    icon="lock"
+    href="/features/authentication"
+  >
+    Secure Google OAuth authentication with domain restriction capabilities
+  </Card>
+  <Card
+    title="Activity Logging"
+    icon="list-timeline"
+    href="/features/activity-logging"
+  >
+    Complete audit trail of all resource changes and user actions
+  </Card>
+</CardGroup>
+
+## Getting Started
+
+<Steps>
+  <Step title="Install Dependencies">
+    Install PHP 8.3+, Composer, Node.js, and MySQL/MariaDB or SQLite
+  </Step>
+  <Step title="Configure OAuth">
+    Set up Google OAuth credentials for authentication
+  </Step>
+  <Step title="Connect to NetBird">
+    Configure NetBird API access and network settings
+  </Step>
+  <Step title="Deploy">
+    Run migrations, build assets, and start managing your VPN resources
+  </Step>
+</Steps>
 
 <Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
+  title="View on GitHub"
+  icon="github"
+  href="https://github.com/siteway/netbird-selfservice"
 >
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
-
-## Create beautiful pages
-
-Everything you need to create world-class documentation.
-
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
+  NetBird Selfservice is open source under the MIT license
 </Card>

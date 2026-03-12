@@ -1,0 +1,175 @@
+---
+title: UpdateResourceAction
+description: Update an existing resource in NetBird
+---
+
+## Overview
+
+The `UpdateResourceAction` class handles updating existing resources in NetBird. It modifies the resource via the NetBird API and logs the changes for audit purposes.
+
+## Constructor Dependencies
+
+The action is instantiated with the following dependency:
+
+<ParamField path="netbirdService" type="NetbirdService" required>
+  Service class for interacting with the NetBird API
+</ParamField>
+
+## Method Signature
+
+```php
+public function execute(
+    string $resourceId,
+    string $name,
+    string $address,
+    ?string $description,
+    bool $enabled,
+    string $groupId,
+    User $user
+): array
+```
+
+## Parameters
+
+<ParamField path="resourceId" type="string" required>
+  The NetBird resource ID to update
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  The updated name of the resource
+</ParamField>
+
+<ParamField path="address" type="string" required>
+  The updated network address of the resource
+</ParamField>
+
+<ParamField path="description" type="string|null" required>
+  Optional updated description. Can be `null`
+</ParamField>
+
+<ParamField path="enabled" type="bool" required>
+  Whether the resource should be enabled
+</ParamField>
+
+<ParamField path="groupId" type="string" required>
+  The NetBird group ID to associate the resource with
+</ParamField>
+
+<ParamField path="user" type="User" required>
+  The user performing the action (used for audit logging)
+</ParamField>
+
+## Return Value
+
+<ResponseField name="return" type="array">
+  Returns an array containing the updated resource data from NetBird:
+  
+  <ResponseField name="id" type="string">
+    The unique NetBird resource ID
+  </ResponseField>
+  
+  <ResponseField name="name" type="string">
+    The updated resource name
+  </ResponseField>
+  
+  <ResponseField name="address" type="string">
+    The updated resource network address
+  </ResponseField>
+  
+  <ResponseField name="description" type="string|null">
+    The updated resource description (nullable)
+  </ResponseField>
+  
+  <ResponseField name="enabled" type="bool">
+    Whether the resource is enabled
+  </ResponseField>
+</ResponseField>
+
+## Side Effects
+
+This action performs the following side effects:
+
+1. **NetBird API Call**: Updates the resource in NetBird via `NetbirdService::updateResource()`
+2. **Audit Log**: Creates a `ResourceLog` entry with action type `Updated` and tracks all changed attributes
+
+<Note>
+  Unlike `CreateResourceAction`, this action does not modify the local `Resource` database table. The local table only stores the NetBird ID mapping and creation metadata.
+</Note>
+
+## Example Usage
+
+<CodeGroup>
+```php Example
+use App\Actions\UpdateResourceAction;
+use App\Services\NetbirdService;
+use App\Models\User;
+
+// Instantiate the action with dependencies
+$netbirdService = app(NetbirdService::class);
+$action = new UpdateResourceAction($netbirdService);
+
+// Execute the action
+$user = User::find(1);
+$result = $action->execute(
+    resourceId: 'res_xyz789',
+    name: 'Production Database - Updated',
+    address: '10.0.1.55',
+    description: 'Main PostgreSQL database server (migrated)',
+    enabled: true,
+    groupId: 'grp_abc123',
+    user: $user
+);
+
+// Result contains the updated resource data
+echo $result['name']; // "Production Database - Updated"
+echo $result['address']; // "10.0.1.55"
+```
+
+```php Using Dependency Injection
+use App\Actions\UpdateResourceAction;
+use App\Models\User;
+
+class ResourceController
+{
+    public function update(
+        Request $request,
+        string $resourceId,
+        UpdateResourceAction $action
+    ) {
+        $validated = $request->validate([
+            'name' => 'required|string',
+            'address' => 'required|string',
+            'description' => 'nullable|string',
+            'enabled' => 'required|boolean',
+            'group_id' => 'required|string',
+        ]);
+
+        $resource = $action->execute(
+            resourceId: $resourceId,
+            name: $validated['name'],
+            address: $validated['address'],
+            description: $validated['description'] ?? null,
+            enabled: $validated['enabled'],
+            groupId: $validated['group_id'],
+            user: $request->user()
+        );
+
+        return response()->json($resource);
+    }
+}
+```
+</CodeGroup>
+
+## Error Scenarios
+
+<Warning>
+  If the NetBird API call fails (e.g., resource not found, invalid group ID, network error), the action will throw an exception. No audit log will be created in this case.
+</Warning>
+
+<Note>
+  All update operations are logged with the complete new state of the resource, not just the changed fields. This ensures the audit log provides a complete history.
+</Note>
+
+## Source Reference
+
+Implementation: `/home/daytona/workspace/source/app/Actions/UpdateResourceAction.php:23`

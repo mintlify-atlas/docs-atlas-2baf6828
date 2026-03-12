@@ -1,0 +1,137 @@
+---
+title: 'Resource'
+description: 'Represents a NetBird resource associated with a user'
+---
+
+## Overview
+
+The `Resource` model represents a NetBird resource that has been successfully created and associated with a user. This model stores the mapping between users and their NetBird resources.
+
+## Database Table
+
+**Table Name:** `resources`
+
+The resources table stores approved and created NetBird resources with their associations.
+
+## Properties
+
+### Fillable Attributes
+
+<ParamField path="netbird_id" type="string" required>
+  The unique identifier for the resource in NetBird's system.
+</ParamField>
+
+<ParamField path="user_id" type="integer" required>
+  The ID of the user who owns this resource.
+</ParamField>
+
+<ParamField path="created_by" type="string">
+  The identifier of the user who created this resource (typically an email address).
+</ParamField>
+
+### Timestamps
+
+The model automatically manages the following timestamps:
+
+<ResponseField name="created_at" type="datetime">
+  Timestamp when the resource was created
+</ResponseField>
+
+<ResponseField name="updated_at" type="datetime">
+  Timestamp when the resource was last updated
+</ResponseField>
+
+## Relationships
+
+### user()
+
+Defines a **belongs to** relationship with the User model.
+
+```php
+public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+```
+
+**Returns:** The User instance that owns this resource
+
+**Example:**
+
+```php
+$resource = Resource::find(1);
+$owner = $resource->user;
+echo $owner->name;
+```
+
+## Methods
+
+### isOwnedBy()
+
+Checks if the resource is owned by a specific user.
+
+```php
+public function isOwnedBy(User $user): bool
+```
+
+**Parameters:**
+
+<ParamField path="user" type="User" required>
+  The user instance to check ownership against
+</ParamField>
+
+**Returns:** `bool` - True if the resource belongs to the specified user, false otherwise
+
+**Example:**
+
+```php
+$resource = Resource::find(1);
+$currentUser = auth()->user();
+
+if ($resource->isOwnedBy($currentUser)) {
+    // User owns this resource
+    $resource->delete();
+}
+```
+
+## Usage Examples
+
+### Creating a Resource
+
+```php
+$resource = Resource::create([
+    'netbird_id' => 'nb_123456789',
+    'user_id' => $user->id,
+    'created_by' => auth()->user()->email,
+]);
+```
+
+### Querying Resources
+
+```php
+// Get all resources for a user
+$userResources = Resource::where('user_id', $user->id)->get();
+
+// Get a specific resource by NetBird ID
+$resource = Resource::where('netbird_id', 'nb_123456789')->first();
+
+// Get resources with their user relationship
+$resources = Resource::with('user')->get();
+```
+
+### Checking Ownership
+
+```php
+$resource = Resource::findOrFail($id);
+
+if (!$resource->isOwnedBy(auth()->user())) {
+    abort(403, 'Unauthorized access to resource');
+}
+```
+
+## Model Location
+
+**Namespace:** `App\Models\Resource`
+
+**File:** `app/Models/Resource.php:9`
+
+<Note>
+This model extends `Illuminate\Database\Eloquent\Model` and uses standard Laravel Eloquent features.
+</Note>

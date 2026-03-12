@@ -1,0 +1,432 @@
+---
+title: "User Guide"
+description: "Learn how to request and manage VPN resources as a regular user"
+icon: "user"
+---
+
+This guide explains how regular users can request and manage VPN network resources through the NetBird Selfservice portal.
+
+## Overview
+
+As a regular user (non-admin), you can:
+- Request new VPN resources (IPs, subnets, domains)
+- View your requested and approved resources
+- Edit your own resources
+- Check the status of pending requests
+- Receive email notifications about request decisions
+
+<Note>
+  Admin users (configured via `NETBIRD_ADMIN_EMAIL`) have additional capabilities. See the [Admin Guide](/guides/admin-guide) for admin-specific features.
+</Note>
+
+## Getting Started
+
+### Signing In
+
+<Steps>
+  <Step title="Navigate to the Portal">
+    Open your web browser and navigate to your organization's NetBird Selfservice portal URL.
+  </Step>
+
+  <Step title="Click Sign In">
+    Click the **"Sign in with Google"** button (or your organization's configured OAuth provider).
+  </Step>
+
+  <Step title="Authenticate">
+    You'll be redirected to Google's login page:
+    1. Enter your work email address
+    2. Complete the authentication process
+    3. Grant permission if prompted (first time only)
+    
+    <Warning>
+      You must use an email address from your organization's allowed domain. Other email addresses will be rejected.
+    </Warning>
+  </Step>
+
+  <Step title="Access the Dashboard">
+    After successful authentication, you'll be redirected to the resources dashboard.
+  </Step>
+</Steps>
+
+## Requesting New Resources
+
+When you need to access a customer's network or external resource through the VPN:
+
+<Steps>
+  <Step title="Click 'New Resource'">
+    From the dashboard, click the **"New Resource"** or **"Add Resource"** button.
+  </Step>
+
+  <Step title="Fill in Resource Details">
+    Complete the resource request form:
+    
+    **Resource Name** (Required)
+    - A descriptive name for the resource
+    - Example: "Acme Corp Database" or "Client XYZ Web Server"
+    
+    **Address** (Required)
+    - The IP address, CIDR range, or domain name
+    - Supported formats:
+      - Single IP: `192.168.1.100`
+      - CIDR range: `10.0.0.0/24`
+      - Domain: `database.example.com`
+    
+    **Description** (Optional)
+    - Additional details about the resource
+    - Purpose, customer name, project information
+    - Example: "MySQL database for Acme Corp project, port 3306"
+    
+    **Enabled**
+    - Keep checked to enable the resource immediately upon approval
+    - Uncheck if you want to create but not activate yet
+    
+    <Tip>
+      Provide detailed descriptions to help admins understand and approve your request faster.
+    </Tip>
+  </Step>
+
+  <Step title="Submit Request">
+    Click **"Submit Request"** or **"Create"**.
+    
+    Your request will be sent to the administrator for approval.
+  </Step>
+
+  <Step title="Confirmation">
+    You'll see a confirmation message indicating your request has been submitted:
+    - The request appears in your resources list with a **"Pending"** status
+    - An email notification is sent to the administrator
+  </Step>
+</Steps>
+
+### Validation Rules
+
+The system validates resource addresses to ensure network security:
+
+<AccordionGroup>
+  <Accordion title="Allowed Address Formats">
+    **Single IP Addresses**
+    ```
+    192.168.1.100
+    10.50.30.20
+    203.0.113.45
+    ```
+    
+    **CIDR Ranges**
+    ```
+    10.0.0.0/24
+    192.168.100.0/28
+    172.16.0.0/16
+    ```
+    
+    **Domain Names**
+    ```
+    server.example.com
+    db.client.net
+    api.customer.io
+    ```
+  </Accordion>
+
+  <Accordion title="Blocked Addresses (Security)">
+    These address ranges are blocked for security reasons:
+    
+    - `0.0.0.0/0` - Catch-all route
+    - `0.0.0.0/8` - Current network
+    - `127.0.0.0/8` - Loopback addresses
+    - `169.254.0.0/16` - Link-local addresses
+    - `224.0.0.0/4` - Multicast
+    - `240.0.0.0/4` - Reserved
+    - `255.255.255.255/32` - Broadcast
+    - IPv6 equivalents (`::/128`, `::1/128`, etc.)
+    
+    <Note>
+      Private network ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) are allowed for accessing customer resources.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Domain Name Requirements">
+    Valid domain names must:
+    - Contain at least one period (`.`)
+    - Use valid characters (letters, numbers, hyphens, periods)
+    - Not start or end with a hyphen
+    - Have valid TLD (top-level domain)
+    
+    Examples:
+    - ✅ `api.customer.com`
+    - ✅ `db-primary.example.net`
+    - ❌ `localhost` (no period)
+    - ❌ `-invalid.com` (starts with hyphen)
+  </Accordion>
+</AccordionGroup>
+
+## Understanding Request Status
+
+Your resources can have different statuses:
+
+| Status | Description | Actions Available |
+|--------|-------------|-------------------|
+| **Pending** | Waiting for admin approval | View details, Cancel request |
+| **Approved** | Approved and active in VPN | View, Edit, Delete |
+| **Denied** | Rejected by admin | View details only |
+
+<Note>
+  Once a resource is **Approved**, it's automatically added to the VPN network and accessible through your NetBird client.
+</Note>
+
+## Viewing Your Resources
+
+### Resources Dashboard
+
+The main dashboard displays all your resources:
+
+- **Active Resources**: Approved resources currently in the VPN
+- **Pending Requests**: Resources awaiting approval
+- **Request History**: Previously denied or cancelled requests
+
+### Resource Details
+
+Click on any resource to view:
+- Resource name and address
+- Description and purpose
+- Status (enabled/disabled)
+- Request date and approval date
+- Who created the resource
+
+## Managing Your Resources
+
+### Editing Owned Resources
+
+You can edit resources you've created (once approved):
+
+<Steps>
+  <Step title="Select Resource">
+    From the dashboard, click on the resource you want to edit.
+  </Step>
+
+  <Step title="Click Edit">
+    Click the **"Edit"** button (only available for your own resources).
+  </Step>
+
+  <Step title="Modify Details">
+    Update any of the following:
+    - Resource name
+    - Address (IP, CIDR, or domain)
+    - Description
+    - Enabled status
+    
+    <Warning>
+      Changing the address may affect connectivity. Ensure your NetBird client is updated after making changes.
+    </Warning>
+  </Step>
+
+  <Step title="Save Changes">
+    Click **"Save"** to apply changes immediately.
+    
+    Changes are logged in the activity log and take effect in NetBird within seconds.
+  </Step>
+</Steps>
+
+### Deleting Resources
+
+When you no longer need a resource:
+
+<Steps>
+  <Step title="Select Resource">
+    Click on the resource you want to delete.
+  </Step>
+
+  <Step title="Click Delete">
+    Click the **"Delete"** or **"Remove"** button.
+  </Step>
+
+  <Step title="Confirm Deletion">
+    Confirm the deletion in the popup dialog.
+    
+    <Warning>
+      Deletion is permanent and removes the resource from the VPN network immediately.
+    </Warning>
+  </Step>
+</Steps>
+
+### Enabling/Disabling Resources
+
+Temporarily disable a resource without deleting it:
+
+1. Click on the resource
+2. Toggle the **"Enabled"** switch
+3. Disabled resources remain in the system but are not accessible through the VPN
+
+<Tip>
+  Disable resources you may need again in the future rather than deleting them.
+</Tip>
+
+## Email Notifications
+
+You'll receive email notifications for:
+
+### Request Submitted
+When you create a new resource request:
+- Confirmation that your request was received
+- Expected approval timeline
+- Request details summary
+
+### Request Approved
+When an admin approves your request:
+- Notification of approval
+- Resource details (name, address)
+- Information about accessing the resource
+- Next steps for connecting
+
+### Request Denied
+If your request is rejected:
+- Notification of denial
+- Possible reasons (if provided)
+- Instructions for resubmitting with corrections
+
+<Note>
+  Email notifications are sent to the email address you used to sign in.
+</Note>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Requesting Resources">
+    **Be Descriptive**
+    - Use clear, meaningful names
+    - Include customer/project name
+    - Specify the purpose
+    
+    **Provide Context**
+    - Add detailed descriptions
+    - Mention related projects or tickets
+    - Include contact information if needed
+    
+    **Plan Ahead**
+    - Request resources before you need them
+    - Allow time for admin approval
+    - Test connectivity after approval
+    
+    Example:
+    ```
+    Name: Acme Corp Production Database
+    Address: 10.50.30.100
+    Description: MySQL database for Acme Corp's production 
+                 environment. Ticket #12345. Port 3306. 
+                 Contact: john@example.com
+    ```
+  </Accordion>
+
+  <Accordion title="Resource Maintenance">
+    **Regular Cleanup**
+    - Delete resources you no longer need
+    - Disable temporary resources instead of leaving them active
+    - Review your resources monthly
+    
+    **Keep Information Current**
+    - Update descriptions when projects change
+    - Modify addresses if infrastructure changes
+    - Reflect the current state in resource details
+    
+    **Security Mindset**
+    - Only request resources you actually need
+    - Use the most specific address possible (prefer single IPs over broad ranges)
+    - Remove access when projects end
+  </Accordion>
+
+  <Accordion title="Troubleshooting Access Issues">
+    If you can't access an approved resource:
+    
+    1. **Check NetBird Client**
+       - Ensure NetBird client is running
+       - Verify you're connected to the VPN
+       - Check client status and logs
+    
+    2. **Verify Resource Status**
+       - Confirm resource is "Approved"
+       - Check if resource is enabled
+       - Review the resource address
+    
+    3. **Test Connectivity**
+       ```bash
+       # Ping the resource
+       ping 192.168.1.100
+       
+       # Test specific port
+       telnet 192.168.1.100 3306
+       ```
+    
+    4. **Contact Support**
+       - If issues persist, contact your admin
+       - Provide resource name and error details
+       - Include NetBird client logs if available
+  </Accordion>
+</AccordionGroup>
+
+## Frequently Asked Questions
+
+<AccordionGroup>
+  <Accordion title="How long does approval take?">
+    Approval times vary by organization:
+    - Some admins approve requests within minutes
+    - Others may have scheduled review periods
+    - Check with your admin for expected timelines
+    
+    You'll receive an email notification as soon as your request is processed.
+  </Accordion>
+
+  <Accordion title="Can I request multiple resources at once?">
+    Currently, you need to submit separate requests for each resource. However, you can:
+    - Submit multiple requests in succession
+    - Use CIDR notation to cover ranges (e.g., `10.0.0.0/24`)
+    - Contact your admin for bulk resource additions
+  </Accordion>
+
+  <Accordion title="What if I enter the wrong address?">
+    If your request hasn't been approved yet:
+    - Cancel the pending request
+    - Submit a new request with the correct address
+    
+    If already approved:
+    - Edit the resource and update the address
+    - Changes take effect immediately
+  </Accordion>
+
+  <Accordion title="Can I see other users' resources?">
+    No, regular users can only see:
+    - Resources they've created
+    - Their own pending requests
+    
+    Admins can see all resources across all users.
+  </Accordion>
+
+  <Accordion title="What happens when I leave the company?">
+    When your account is deactivated:
+    - You lose access to the portal
+    - Your resources remain in the system
+    - Admins can reassign or remove your resources
+    
+    Best practice: Delete or transfer your resources before leaving.
+  </Accordion>
+</AccordionGroup>
+
+## Getting Help
+
+If you need assistance:
+
+1. **Check this documentation** - Most common questions are answered here
+2. **Contact your admin** - Email address: check your approval notification emails
+3. **IT Support** - For NetBird client or network connectivity issues
+4. **Security Team** - For questions about allowed resources or policies
+
+<Tip>
+  When requesting help, always include:
+  - Resource name and address
+  - Error messages or symptoms
+  - Steps you've already tried
+  - Your email address or username
+</Tip>
+
+## Next Steps
+
+- [Admin Guide](/guides/admin-guide) - Learn about admin capabilities (if you're an admin)
+- [OAuth Setup](/guides/oauth-setup) - Understanding authentication
+- [NetBird Setup](/guides/netbird-setup) - Technical configuration details

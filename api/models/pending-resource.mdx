@@ -1,0 +1,253 @@
+---
+title: 'Pending Resource'
+description: 'Represents a resource request awaiting approval'
+---
+
+## Overview
+
+The `PendingResource` model represents a resource creation request that is awaiting approval. It stores all the information needed to create a NetBird resource once approved, along with request metadata and status tracking.
+
+## Database Table
+
+**Table Name:** `pending_resources`
+
+The pending_resources table stores resource creation requests in various states (pending, approved, rejected).
+
+## Properties
+
+### Fillable Attributes
+
+<ParamField path="name" type="string" required>
+  The name of the resource being requested.
+</ParamField>
+
+<ParamField path="address" type="string" required>
+  The network address or endpoint for the resource (e.g., IP address, hostname).
+</ParamField>
+
+<ParamField path="description" type="string">
+  Optional description explaining the purpose or details of the resource.
+</ParamField>
+
+<ParamField path="enabled" type="boolean" default="true">
+  Whether the resource should be enabled when created. Cast to boolean.
+</ParamField>
+
+<ParamField path="user_id" type="integer" required>
+  The ID of the user who will own the resource once approved.
+</ParamField>
+
+<ParamField path="requested_by" type="string" required>
+  The name of the person requesting the resource.
+</ParamField>
+
+<ParamField path="requested_email" type="string" required>
+  The email address of the person requesting the resource.
+</ParamField>
+
+<ParamField path="status" type="string" required>
+  The current status of the request (e.g., 'pending', 'approved', 'rejected').
+</ParamField>
+
+<ParamField path="decided_at" type="datetime">
+  Timestamp when the request was approved or rejected. Cast to datetime.
+</ParamField>
+
+### Timestamps
+
+<ResponseField name="created_at" type="datetime">
+  Timestamp when the request was created
+</ResponseField>
+
+<ResponseField name="updated_at" type="datetime">
+  Timestamp when the request was last updated
+</ResponseField>
+
+## Casts
+
+The model automatically casts the following attributes:
+
+```php
+'enabled' => 'boolean',
+'decided_at' => 'datetime'
+```
+
+## Relationships
+
+### user()
+
+Defines a **belongs to** relationship with the User model.
+
+```php
+public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+```
+
+**Returns:** The User instance who will own this resource
+
+**Example:**
+
+```php
+$pendingResource = PendingResource::find(1);
+$futureOwner = $pendingResource->user;
+echo $futureOwner->email;
+```
+
+## Methods
+
+### isOwnedBy()
+
+Checks if the pending resource request belongs to a specific user.
+
+```php
+public function isOwnedBy(User $user): bool
+```
+
+**Parameters:**
+
+<ParamField path="user" type="User" required>
+  The user instance to check ownership against
+</ParamField>
+
+**Returns:** `bool` - True if the pending resource is for the specified user, false otherwise
+
+**Example:**
+
+```php
+$pending = PendingResource::find(1);
+
+if ($pending->isOwnedBy(auth()->user())) {
+    // User can view/modify this request
+}
+```
+
+### isPending()
+
+Checks if the resource request is still pending approval.
+
+```php
+public function isPending(): bool
+```
+
+**Returns:** `bool` - True if status is 'pending', false otherwise
+
+**Example:**
+
+```php
+$request = PendingResource::find(1);
+
+if ($request->isPending()) {
+    // Show approve/reject buttons
+}
+```
+
+### toLogChanges()
+
+Returns an array of data suitable for activity logging.
+
+```php
+public function toLogChanges(): array
+```
+
+**Returns:** `array<string, mixed>` - Array containing key resource attributes for logging
+
+**Example:**
+
+```php
+$pending = PendingResource::find(1);
+$logData = $pending->toLogChanges();
+
+// Returns:
+// [
+//     'name' => 'My Resource',
+//     'address' => '192.168.1.100',
+//     'description' => 'Internal server',
+//     'enabled' => true,
+//     'requested_by' => 'John Doe'
+// ]
+```
+
+<Note>
+This method is specifically designed for use with the ResourceLog model to track changes and actions.
+</Note>
+
+## Usage Examples
+
+### Creating a Pending Resource Request
+
+```php
+$pendingResource = PendingResource::create([
+    'name' => 'Development Server',
+    'address' => '192.168.1.100',
+    'description' => 'Internal development server',
+    'enabled' => true,
+    'user_id' => auth()->user()->id,
+    'requested_by' => auth()->user()->name,
+    'requested_email' => auth()->user()->email,
+    'status' => 'pending',
+]);
+```
+
+### Querying Pending Resources
+
+```php
+// Get all pending requests
+$pending = PendingResource::where('status', 'pending')->get();
+
+// Get user's pending requests
+$userRequests = PendingResource::where('user_id', $user->id)
+    ->where('status', 'pending')
+    ->get();
+
+// Get pending requests with user relationship
+$requests = PendingResource::with('user')
+    ->where('status', 'pending')
+    ->orderBy('created_at', 'desc')
+    ->get();
+```
+
+### Approving a Request
+
+```php
+$pending = PendingResource::findOrFail($id);
+
+if ($pending->isPending()) {
+    $pending->update([
+        'status' => 'approved',
+        'decided_at' => now(),
+    ]);
+    
+    // Log the approval
+    $changes = $pending->toLogChanges();
+    ResourceLog::logAction(
+        'approved',
+        $pending->name,
+        null,
+        $pending->address,
+        auth()->user()->email,
+        $changes
+    );
+}
+```
+
+### Filtering by Status
+
+```php
+// Using the isPending() method
+$allRequests = PendingResource::all();
+$pendingOnly = $allRequests->filter(fn($req) => $req->isPending());
+
+// Or direct query
+$pending = PendingResource::where('status', 'pending')->get();
+$approved = PendingResource::where('status', 'approved')->get();
+$rejected = PendingResource::where('status', 'rejected')->get();
+```
+
+## Model Location
+
+**Namespace:** `App\Models\PendingResource`
+
+**File:** `app/Models/PendingResource.php:9`
+
+<Tip>
+Use the `toLogChanges()` method when integrating with the ResourceLog model to maintain consistent activity tracking.
+</Tip>

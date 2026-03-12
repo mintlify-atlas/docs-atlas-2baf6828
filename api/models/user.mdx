@@ -1,0 +1,326 @@
+---
+title: 'User'
+description: 'Represents an authenticated user in the NetBird Selfservice system'
+---
+
+## Overview
+
+The `User` model represents an authenticated user in the NetBird Selfservice application. It extends Laravel's `Authenticatable` class and provides user management, authentication, and profile functionality.
+
+## Database Table
+
+**Table Name:** `users`
+
+The users table stores user account information, authentication credentials, and profile data.
+
+## Properties
+
+### Fillable Attributes
+
+<ParamField path="name" type="string" required>
+  The full name of the user.
+</ParamField>
+
+<ParamField path="email" type="string" required>
+  The user's email address (used for authentication and identification).
+</ParamField>
+
+<ParamField path="password" type="string">
+  The user's hashed password. Automatically hashed when set. Hidden from serialization.
+</ParamField>
+
+<ParamField path="google_id" type="string">
+  The user's Google OAuth ID for Google authentication.
+</ParamField>
+
+<ParamField path="avatar" type="string">
+  URL or path to the user's avatar image.
+</ParamField>
+
+### Hidden Attributes
+
+The following attributes are automatically hidden from JSON serialization:
+
+<ResponseField name="password" type="string">
+  The hashed password (never exposed in API responses)
+</ResponseField>
+
+<ResponseField name="remember_token" type="string">
+  Laravel's remember token for persistent authentication
+</ResponseField>
+
+### Timestamps
+
+<ResponseField name="email_verified_at" type="datetime">
+  Timestamp when the user's email was verified. Cast to datetime.
+</ResponseField>
+
+<ResponseField name="created_at" type="datetime">
+  Timestamp when the user account was created
+</ResponseField>
+
+<ResponseField name="updated_at" type="datetime">
+  Timestamp when the user account was last updated
+</ResponseField>
+
+## Casts
+
+The model automatically casts the following attributes:
+
+```php
+'email_verified_at' => 'datetime',
+'password' => 'hashed'
+```
+
+<Note>
+The `password` cast automatically hashes passwords using bcrypt when set, ensuring secure password storage.
+</Note>
+
+## Traits
+
+The User model uses the following Laravel traits:
+
+<ParamField path="HasFactory" type="trait">
+  Enables model factory support for testing and seeding
+</ParamField>
+
+<ParamField path="Notifiable" type="trait">
+  Enables notification sending capabilities (email, SMS, etc.)
+</ParamField>
+
+## Methods
+
+### initials()
+
+Generates user initials from the user's name.
+
+```php
+public function initials(): string
+```
+
+**Returns:** `string` - The user's initials (up to 2 characters)
+
+**Example:**
+
+```php
+$user = User::find(1);
+$user->name = 'John Doe';
+echo $user->initials(); // Output: "JD"
+
+$user->name = 'Jane Mary Smith';
+echo $user->initials(); // Output: "JM" (takes first 2 words)
+
+$user->name = 'Alice';
+echo $user->initials(); // Output: "A"
+```
+
+**Implementation Details:**
+
+- Splits the name by spaces
+- Takes the first 2 words
+- Extracts the first character of each word
+- Returns the uppercase initials
+
+## Usage Examples
+
+### Creating a User
+
+```php
+// Standard user creation
+$user = User::create([
+    'name' => 'John Doe',
+    'email' => 'john@example.com',
+    'password' => 'secret123', // Automatically hashed
+]);
+
+// User with Google OAuth
+$user = User::create([
+    'name' => 'Jane Smith',
+    'email' => 'jane@gmail.com',
+    'google_id' => 'google_oauth_id_123',
+    'avatar' => 'https://lh3.googleusercontent.com/...',
+]);
+```
+
+### Using the Factory
+
+```php
+// Create a single user for testing
+$user = User::factory()->create();
+
+// Create multiple users
+$users = User::factory()->count(10)->create();
+
+// Create user with specific attributes
+$admin = User::factory()->create([
+    'email' => 'admin@example.com',
+    'name' => 'Admin User',
+]);
+```
+
+### Authentication
+
+```php
+// Authenticate a user
+if (Auth::attempt(['email' => $email, 'password' => $password])) {
+    $user = Auth::user();
+    // User authenticated successfully
+}
+
+// Get authenticated user
+$user = auth()->user();
+$userId = auth()->id();
+```
+
+### Working with Initials
+
+```php
+$user = auth()->user();
+
+// Display user initials in avatar
+echo "<div class='avatar'>{$user->initials()}</div>";
+
+// Use in blade templates
+@if($user->avatar)
+    <img src="{{ $user->avatar }}" alt="{{ $user->name }}">
+@else
+    <div class="avatar-initials">{{ $user->initials() }}</div>
+@endif
+```
+
+### Sending Notifications
+
+```php
+use App\Notifications\ResourceApproved;
+
+$user = User::find(1);
+
+// Send notification using the Notifiable trait
+$user->notify(new ResourceApproved($resource));
+
+// Send via specific channel
+$user->notifyNow(new ResourceApproved($resource));
+```
+
+### Querying Users
+
+```php
+// Find by email
+$user = User::where('email', 'john@example.com')->first();
+
+// Find users with Google OAuth
+$googleUsers = User::whereNotNull('google_id')->get();
+
+// Find verified users
+$verified = User::whereNotNull('email_verified_at')->get();
+
+// Search by name
+$users = User::where('name', 'like', '%John%')->get();
+```
+
+### Updating User Profile
+
+```php
+$user = auth()->user();
+
+// Update name and avatar
+$user->update([
+    'name' => 'John Smith',
+    'avatar' => $avatarUrl,
+]);
+
+// Update password (automatically hashed)
+$user->update([
+    'password' => 'newPassword123',
+]);
+```
+
+### Working with Relationships
+
+```php
+// Get user's resources (requires Resource relationship)
+// Note: Add this relationship to the User model if needed
+// public function resources() {
+//     return $this->hasMany(Resource::class);
+// }
+
+$user = User::with('resources')->find(1);
+$resourceCount = $user->resources->count();
+
+// Get user's pending requests
+$pending = PendingResource::where('user_id', $user->id)
+    ->where('status', 'pending')
+    ->get();
+```
+
+## Security Considerations
+
+<Note>
+**Password Hashing:** Passwords are automatically hashed using the `hashed` cast. Never store plain-text passwords.
+</Note>
+
+<Note>
+**Hidden Attributes:** The `password` and `remember_token` fields are automatically excluded from JSON responses and array conversions.
+</Note>
+
+<Tip>
+When creating users via OAuth (Google), you may not need to set a password. Ensure your authentication logic handles both password-based and OAuth users.
+</Tip>
+
+## Model Location
+
+**Namespace:** `App\Models\User`
+
+**File:** `app/Models/User.php:11`
+
+**Factory:** `Database\Factories\UserFactory`
+
+## Related Models
+
+- **Resource** - Users can own multiple resources
+- **PendingResource** - Users can create resource requests
+
+<CodeGroup>
+
+```php Example: Complete User Flow
+// Create user
+$user = User::create([
+    'name' => 'Alice Johnson',
+    'email' => 'alice@example.com',
+    'password' => 'secure_password',
+]);
+
+// Display initials
+echo $user->initials(); // "AJ"
+
+// Create a resource request
+$pending = PendingResource::create([
+    'name' => 'Database Server',
+    'address' => '10.0.1.100',
+    'user_id' => $user->id,
+    'requested_by' => $user->name,
+    'requested_email' => $user->email,
+    'status' => 'pending',
+]);
+
+// Send notification
+$user->notify(new ResourceRequestSubmitted($pending));
+```
+
+```php Example: Authentication Check
+// Check if user owns a resource
+$resource = Resource::findOrFail($id);
+
+if (!$resource->isOwnedBy(auth()->user())) {
+    abort(403, 'Unauthorized');
+}
+
+// Check if user can access pending request
+$pending = PendingResource::findOrFail($id);
+
+if (!$pending->isOwnedBy(auth()->user())) {
+    abort(403, 'Unauthorized');
+}
+```
+
+</CodeGroup>

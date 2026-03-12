@@ -1,0 +1,165 @@
+---
+title: CancelResourceRequestAction
+description: Cancel a pending resource request
+---
+
+## Overview
+
+The `CancelResourceRequestAction` class handles the cancellation of pending resource requests. It logs the cancellation and permanently deletes the pending request from the database.
+
+<Note>
+  This action does not have any constructor dependencies. It can be instantiated directly without dependency injection.
+</Note>
+
+## Method Signature
+
+```php
+public function execute(
+    PendingResource $pending,
+    User $user
+): void
+```
+
+## Parameters
+
+<ParamField path="pending" type="PendingResource" required>
+  The pending resource request to cancel (Eloquent model instance)
+</ParamField>
+
+<ParamField path="user" type="User" required>
+  The user cancelling the request (used for audit logging)
+</ParamField>
+
+## Return Value
+
+This action returns `void` (no return value).
+
+## Side Effects
+
+This action performs the following side effects:
+
+1. **Audit Log**: Creates a `ResourceLog` entry with action type `Cancelled` before deletion
+2. **Database Delete**: Permanently deletes the `PendingResource` record from the database
+
+<Warning>
+  Unlike `DenyResourceAction`, this action permanently deletes the pending request. The request cannot be recovered after cancellation, though the action is recorded in the audit log.
+</Warning>
+
+## Example Usage
+
+<CodeGroup>
+```php Example
+use App\Actions\CancelResourceRequestAction;
+use App\Models\{User, PendingResource};
+
+// Instantiate the action (no dependencies required)
+$action = new CancelResourceRequestAction();
+
+// Fetch the pending request
+$pending = PendingResource::find(1);
+$user = User::find(2);
+
+// Execute the action
+$action->execute(
+    pending: $pending,
+    user: $user
+);
+
+// The pending request has been deleted
+// PendingResource::find(1) will now return null
+```
+
+```php Using Dependency Injection
+use App\Actions\CancelResourceRequestAction;
+use App\Models\PendingResource;
+
+class PendingResourceController
+{
+    public function cancel(
+        Request $request,
+        PendingResource $pending,
+        CancelResourceRequestAction $action
+    ) {
+        // Verify the user owns this request or is an admin
+        if ($pending->user_id !== $request->user()->id && !$request->user()->is_admin) {
+            abort(403, 'Unauthorized');
+        }
+
+        // Execute cancellation
+        $action->execute(
+            pending: $pending,
+            user: $request->user()
+        );
+
+        return response()->json([
+            'message' => 'Resource request cancelled'
+        ]);
+    }
+}
+```
+</CodeGroup>
+
+## Cancel vs Deny
+
+Understand the difference between cancelling and denying requests:
+
+<CodeGroup>
+```php Cancel (Delete)
+use App\Actions\CancelResourceRequestAction;
+
+// Cancellation permanently deletes the request
+$action = new CancelResourceRequestAction();
+$action->execute($pending, $user);
+
+// Request is gone from database
+// Only audit log remains
+```
+
+```php Deny (Preserve)
+use App\Actions\DenyResourceAction;
+
+// Denial preserves the request with denied status
+$action = new DenyResourceAction();
+$action->execute($pending, $admin);
+
+// Request remains in database with status='denied'
+// Full request history is preserved
+```
+</CodeGroup>
+
+## Use Cases
+
+Common scenarios for cancellation:
+
+- **User cancels their own request** before admin review
+- **Admin removes spam or invalid requests** from the queue
+- **Duplicate requests** that need to be cleaned up
+- **Outdated requests** that are no longer needed
+
+<Note>
+  For declined legitimate requests, use `DenyResourceAction` instead to preserve the full request history.
+</Note>
+
+## Audit Trail
+
+Even though the pending request is deleted, the cancellation is recorded in the audit log:
+
+- Action type: `Cancelled`
+- Performer: The user who cancelled the request
+- Resource details: Name, address, and other attributes from the pending request
+- Timestamp: When the cancellation occurred
+
+<Note>
+  The audit log uses `PendingResource::toLogChanges()` to capture all relevant request data before deletion, ensuring complete traceability.
+</Note>
+
+## Error Scenarios
+
+This action has minimal error scenarios:
+
+- **Database errors**: Will throw an exception if the log creation or deletion fails
+- **Already deleted**: Will throw a model not found exception if the pending resource doesn't exist
+
+## Source Reference
+
+Implementation: `/home/daytona/workspace/source/app/Actions/CancelResourceRequestAction.php:17`

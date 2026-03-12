@@ -1,0 +1,297 @@
+---
+title: Installation
+description: Step-by-step guide to install NetBird Selfservice on your server
+---
+
+## System Requirements
+
+Before you begin, verify your system meets these requirements:
+
+| Requirement | Version | Notes |
+|------------|---------|-------|
+| PHP | 8.2+ | 8.3.7+ recommended |
+| Composer | Latest | For dependency management |
+| Node.js | 16+ | For building frontend assets |
+| npm | 8+ | Comes with Node.js |
+| Database | MySQL 8.0+ / MariaDB 10.3+ / SQLite 3 | SQLite works for development |
+| NetBird API | Active account | With API token and network access |
+| OAuth Provider | Google Cloud project | Or any Laravel Socialite supported provider |
+
+<Note>
+  The composer.json specifies PHP ^8.2, but the platform configuration targets PHP 8.3.7 for optimal compatibility.
+</Note>
+
+## Installation Steps
+
+<Steps>
+  <Step title="Clone the Repository">
+    Clone the NetBird Selfservice repository to your server:
+    
+    ```bash
+    git clone <repository-url>
+    cd netbird-ip
+    ```
+    
+    Replace `<repository-url>` with your actual repository URL.
+  </Step>
+
+  <Step title="Install PHP Dependencies">
+    Use Composer to install all required PHP packages:
+    
+    ```bash
+    composer install
+    ```
+    
+    This installs:
+    - Laravel Framework (^12.0)
+    - Laravel Socialite (^5.24) for OAuth
+    - Livewire Flux (^2.10) and Volt (^1.7.0)
+    - Laravel Tinker (^2.10.1)
+    
+    <Tip>
+      For production deployments, use `composer install --no-dev --optimize-autoloader` to skip development dependencies and optimize the autoloader.
+    </Tip>
+  </Step>
+
+  <Step title="Install Frontend Dependencies">
+    Install Node.js packages for building frontend assets:
+    
+    ```bash
+    npm install
+    ```
+    
+    This installs Vite, Tailwind CSS 4.x, and other frontend build tools.
+  </Step>
+
+  <Step title="Configure Environment">
+    Copy the example environment file and customize it:
+    
+    ```bash
+    cp .env.example .env
+    ```
+    
+    Edit the `.env` file with your configuration. See the [Configuration](/configuration) page for detailed information about each variable.
+    
+    <Warning>
+      Do not skip this step. The application will not work without proper environment configuration.
+    </Warning>
+  </Step>
+
+  <Step title="Generate Application Key">
+    Generate a unique application encryption key:
+    
+    ```bash
+    php artisan key:generate
+    ```
+    
+    This command automatically updates the `APP_KEY` in your `.env` file. This key is used for encrypting session data and other sensitive information.
+  </Step>
+
+  <Step title="Set Up Database">
+    Choose your database configuration:
+    
+    <CodeGroup>
+      ```bash SQLite (Development)
+      # SQLite is pre-configured in .env.example
+      # Just ensure the database file exists
+      touch database/database.sqlite
+      ```
+      
+      ```bash MySQL/MariaDB (Production)
+      # Update .env with your database credentials:
+      # DB_CONNECTION=mysql
+      # DB_HOST=127.0.0.1
+      # DB_PORT=3306
+      # DB_DATABASE=netbird_ip
+      # DB_USERNAME=root
+      # DB_PASSWORD=your_password
+      
+      # Create the database
+      mysql -u root -p -e "CREATE DATABASE netbird_ip CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+      ```
+    </CodeGroup>
+    
+    <Note>
+      SQLite is suitable for development and small deployments. For production with multiple concurrent users, use MySQL or MariaDB.
+    </Note>
+  </Step>
+
+  <Step title="Run Database Migrations">
+    Create all necessary database tables:
+    
+    ```bash
+    php artisan migrate
+    ```
+    
+    This creates tables for:
+    - User authentication
+    - Resource management
+    - Activity logs
+    - Sessions and cache
+    - Queue jobs
+    
+    <Tip>
+      Use `php artisan migrate --force` in production to bypass confirmation prompts.
+    </Tip>
+  </Step>
+
+  <Step title="Build Frontend Assets">
+    Compile the frontend assets for production:
+    
+    ```bash
+    npm run build
+    ```
+    
+    For development with hot module replacement:
+    
+    ```bash
+    npm run dev
+    ```
+  </Step>
+
+  <Step title="Start the Application">
+    Launch the development server:
+    
+    ```bash
+    php artisan serve
+    ```
+    
+    Or use the comprehensive development environment:
+    
+    ```bash
+    composer run dev
+    ```
+    
+    This starts:
+    - PHP development server (port 8000)
+    - Queue worker for background jobs
+    - Log viewer (Laravel Pail)
+    - Vite development server with HMR
+    
+    <Note>
+      The application will be available at `http://localhost:8000` by default.
+    </Note>
+  </Step>
+</Steps>
+
+## Quick Setup Script
+
+Alternatively, use the automated setup script defined in composer.json:
+
+```bash
+composer run setup
+```
+
+This single command executes:
+1. `composer install` - Installs PHP dependencies
+2. Copies `.env.example` to `.env` (if .env doesn't exist)
+3. `php artisan key:generate` - Generates application key
+4. `php artisan migrate --force` - Runs database migrations
+5. `npm install` - Installs Node.js dependencies
+6. `npm run build` - Builds frontend assets
+
+<Warning>
+  The setup script will still require you to manually configure your `.env` file with OAuth credentials, NetBird API settings, and database connection (if using MySQL).
+</Warning>
+
+## Verifying Installation
+
+After installation, verify everything is working:
+
+1. **Check Application Access**: Visit `http://localhost:8000` (or your configured APP_URL)
+2. **Test OAuth Login**: Click the login button and verify OAuth redirect works
+3. **Check Database Connection**: Ensure no database errors appear in logs
+4. **Verify Asset Loading**: Confirm CSS and JavaScript load correctly
+
+## Troubleshooting
+
+<Accordion title="Permission Denied Errors">
+  If you encounter permission errors, ensure the web server has write access to:
+  
+  ```bash
+  chmod -R 775 storage bootstrap/cache
+  chown -R www-data:www-data storage bootstrap/cache
+  ```
+  
+  Replace `www-data` with your web server user.
+</Accordion>
+
+<Accordion title="Composer Memory Limit Errors">
+  If Composer runs out of memory during installation:
+  
+  ```bash
+  COMPOSER_MEMORY_LIMIT=-1 composer install
+  ```
+</Accordion>
+
+<Accordion title="Database Connection Errors">
+  Verify your database credentials in `.env`:
+  
+  - For SQLite: Ensure `database/database.sqlite` exists and is writable
+  - For MySQL: Test connection with `mysql -h DB_HOST -u DB_USERNAME -p`
+  - Check that the database exists: `SHOW DATABASES;`
+</Accordion>
+
+<Accordion title="Asset Build Failures">
+  If `npm run build` fails:
+  
+  ```bash
+  # Clear npm cache and reinstall
+  rm -rf node_modules package-lock.json
+  npm cache clean --force
+  npm install
+  npm run build
+  ```
+</Accordion>
+
+<Accordion title="PHP Version Issues">
+  Verify your PHP version meets requirements:
+  
+  ```bash
+  php -v
+  ```
+  
+  If using multiple PHP versions, specify the correct one:
+  
+  ```bash
+  /usr/bin/php8.3 artisan serve
+  ```
+</Accordion>
+
+<Accordion title="Port Already in Use">
+  If port 8000 is already in use, specify a different port:
+  
+  ```bash
+  php artisan serve --port=8080
+  ```
+</Accordion>
+
+## Next Steps
+
+Now that NetBird Selfservice is installed, proceed to:
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/configuration">
+    Configure environment variables, OAuth providers, and NetBird API integration
+  </Card>
+  
+  <Card title="OAuth Setup Guide" icon="key" href="/guides/oauth-setup">
+    Set up Google OAuth credentials for user authentication
+  </Card>
+</CardGroup>
+
+## Production Deployment
+
+For production deployments, consider:
+
+- Using a proper web server (Nginx or Apache) instead of `php artisan serve`
+- Configuring HTTPS with SSL certificates
+- Setting `APP_ENV=production` and `APP_DEBUG=false`
+- Using a queue worker service (systemd or supervisor)
+- Implementing proper backup strategies for your database
+- Setting up monitoring and logging solutions
+- Configuring a process manager for the queue worker
+
+<Tip>
+  Consider using Laravel Forge, Ploi, or other deployment platforms for simplified production deployment and management.
+</Tip>

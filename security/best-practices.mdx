@@ -1,0 +1,579 @@
+---
+title: Security Best Practices
+description: Recommended security practices and operational guidelines for NetBird Selfservice
+icon: shield
+---
+
+Follow these security best practices to maintain a secure and well-managed NetBird Selfservice deployment.
+
+## Access Control
+
+### Domain Restriction
+
+<Warning>
+**Critical:** Always configure `NETBIRD_ALLOWED_DOMAIN` in production to prevent unauthorized access.
+</Warning>
+
+**Best practices:**
+
+1. **Set during initial setup** - Don't deploy without domain restriction
+2. **Use your corporate domain** - Typically your Google Workspace domain
+3. **Verify enforcement** - Test with non-allowed domain before going live
+4. **Document exceptions** - If allowing multiple domains, maintain a list of approved domains
+
+```env
+# Good - restricts to company domain
+NETBIRD_ALLOWED_DOMAIN=acmecorp.com
+
+# Bad - no restriction
+NETBIRD_ALLOWED_DOMAIN=
+```
+
+<Note>
+If you need to support multiple domains, consider implementing a whitelist in the `GoogleController` or using a custom OAuth provider.
+</Note>
+
+### Admin Account Management
+
+**Recommendations:**
+
+1. **Use a group email** if multiple administrators are needed
+2. **Rotate admin access** when personnel changes occur
+3. **Document who has admin access** and review regularly
+4. **Use personal accounts** rather than shared credentials
+5. **Enable MFA** on admin Google accounts
+
+```env
+# Good - specific admin account
+NETBIRD_ADMIN_EMAIL=netbird-admin@example.com
+
+# Bad - generic or shared account
+NETBIRD_ADMIN_EMAIL=admin@gmail.com
+```
+
+### User Permissions
+
+**Principle of Least Privilege:**
+
+- Regular users can only modify their own resources
+- Admins should use regular accounts for day-to-day work
+- Review user list regularly and remove departed employees
+- Use the activity log to audit user actions
+
+<Tip>
+**Operational Pattern:**
+- Admins should create a non-admin account for routine resource creation
+- Use admin account only for approvals and management tasks
+- This provides better audit trails and reduces risk of accidental changes
+</Tip>
+
+## API Token Management
+
+### NetBird API Token Security
+
+The `NETBIRD_API_TOKEN` is your most sensitive credential:
+
+<CardGroup cols={2}>
+  <Card title="Storage" icon="database">
+    Store in `.env` file with 600 permissions (owner read/write only)
+  </Card>
+  <Card title="Rotation" icon="rotate">
+    Rotate every 90 days or immediately after suspected compromise
+  </Card>
+  <Card title="Separation" icon="layer-group">
+    Use different tokens for development, staging, and production
+  </Card>
+  <Card title="Monitoring" icon="chart-line">
+    Monitor API usage in NetBird dashboard for anomalies
+  </Card>
+</CardGroup>
+
+### Token Rotation Procedure
+
+1. **Generate new token** in NetBird dashboard
+2. **Update `.env` file** on production server
+3. **Restart application** to load new token
+4. **Verify functionality** with test resource creation
+5. **Revoke old token** in NetBird dashboard
+6. **Document rotation** in change log
+
+<Warning>
+**Never:**
+- Commit tokens to version control
+- Share tokens via email or chat
+- Use production tokens in development
+- Log tokens in application output
+- Expose tokens in error messages
+</Warning>
+
+### Secrets Management
+
+For enhanced security, consider using a secrets management system:
+
+**Options:**
+- AWS Secrets Manager
+- HashiCorp Vault
+- Azure Key Vault
+- Google Secret Manager
+
+**Implementation:**
+```bash
+# Example: Fetch from AWS Secrets Manager
+NETBIRD_API_TOKEN=$(aws secretsmanager get-secret-value \
+  --secret-id netbird/api-token \
+  --query SecretString \
+  --output text)
+```
+
+## Resource Address Security
+
+### Understanding Blocked Ranges
+
+NetBird Selfservice blocks certain address ranges to prevent security issues:
+
+<Accordion title="Why are private networks blocked?">
+**Private Networks Blocked:**
+- `10.0.0.0/8` - Class A private
+- `172.16.0.0/12` - Class B private
+- `192.168.0.0/16` - Class C private
+
+**Reason:** These ranges are typically used for internal networks. Routing them through the VPN could:
+- Conflict with users' local networks
+- Expose internal infrastructure
+- Cause routing loops
+- Create connectivity issues for remote workers
+
+**Use case:** NetBird is designed for accessing *customer* resources, not your internal infrastructure. Use NetBird's peer-to-peer features for internal access instead.
+</Accordion>
+
+<Accordion title="Why is 0.0.0.0/0 blocked?">
+**Blocked Ranges:**
+- `0.0.0.0/0` - All IPv4 traffic
+- `::/0` - All IPv6 traffic
+- `0.0.0.0/1` and `128.0.0.0/1` - Halves of IPv4 space
+
+**Reason:** These represent all internet traffic. Routing all traffic through the VPN would:
+- Create a full tunnel VPN (not the intended use case)
+- Impact performance for all user traffic
+- Create single point of failure
+- Increase NetBird infrastructure costs
+- Potentially violate user privacy
+
+**Use case:** Use specific customer IP addresses or subnets instead.
+</Accordion>
+
+<Accordion title="Why are loopback and link-local blocked?">
+**Blocked Ranges:**
+- `127.0.0.0/8` - Loopback
+- `169.254.0.0/16` - Link-local
+- `224.0.0.0/4` - Multicast
+- `240.0.0.0/4` - Reserved
+- `255.255.255.255/32` - Broadcast
+
+**Reason:** These are special-purpose addresses that:
+- Don't represent routable resources
+- Could cause routing confusion
+- Serve no legitimate business purpose
+- Might indicate user error or malicious intent
+</Accordion>
+
+### Resource Naming Best Practices
+
+**Good resource names:**
+```text
+Customer ABC - Production Database
+Client XYZ - Staging Environment
+Partner DEF - API Endpoint
+```
+
+**Best practices:**
+- Include customer/client name for easy identification
+- Specify environment (prod, staging, dev) if applicable
+- Use consistent naming convention across organization
+- Avoid sensitive information in names (e.g., "Bank XYZ - Critical")
+- Keep descriptions detailed but professional
+
+<Tip>
+**Naming Convention Template:**
+```text
+[Customer Name] - [Environment] [Resource Type]
+
+Examples:
+Acme Corp - Production Web Server
+Globex Inc - Staging API
+Initech LLC - Database Cluster
+```
+</Tip>
+
+## Activity Log Monitoring
+
+### Regular Audit Schedule
+
+Establish a regular review schedule:
+
+**Daily (for high-security environments):**
+- Review approvals and denials
+- Check for unusual deletion patterns
+- Verify admin actions
+
+**Weekly (recommended for most organizations):**
+- Review all resource changes
+- Verify user access patterns
+- Check for unauthorized modifications
+
+**Monthly:**
+- Audit user list against employee roster
+- Review blocked address attempts
+- Analyze resource growth trends
+
+### Suspicious Activity Indicators
+
+Watch for:
+
+<CardGroup cols={2}>
+  <Card title="Rapid Changes" icon="bolt">
+    Multiple resources created/deleted in short timeframe
+  </Card>
+  <Card title="Off-Hours Access" icon="moon">
+    Activity during unusual hours for the user's timezone
+  </Card>
+  <Card title="Failed Validations" icon="triangle-exclamation">
+    Repeated attempts to add blocked addresses
+  </Card>
+  <Card title="Unauthorized Access" icon="user-lock">
+    Access attempts from non-allowed domains
+  </Card>
+</CardGroup>
+
+### Log Retention
+
+**Recommendations:**
+- **Minimum:** 90 days for compliance
+- **Recommended:** 1 year for trend analysis
+- **High-security:** 3-7 years
+
+**Implementation:**
+```sql
+-- Archive old logs before deletion
+CREATE TABLE resource_logs_archive AS 
+SELECT * FROM resource_logs 
+WHERE created_at < DATE_SUB(NOW(), INTERVAL 1 YEAR);
+
+-- Delete archived logs from main table
+DELETE FROM resource_logs 
+WHERE created_at < DATE_SUB(NOW(), INTERVAL 1 YEAR);
+```
+
+<Note>
+Consult your legal and compliance teams for specific retention requirements in your industry and jurisdiction.
+</Note>
+
+## Network Security
+
+### HTTPS Requirements
+
+<Warning>
+**HTTPS is mandatory for production deployments**. Using HTTP exposes:
+- Session cookies to theft
+- OAuth tokens to interception
+- User credentials to eavesdropping
+- API tokens to man-in-the-middle attacks
+</Warning>
+
+**Implementation checklist:**
+
+- [ ] Obtain valid SSL/TLS certificate (Let's Encrypt, commercial CA, or internal CA)
+- [ ] Configure web server for HTTPS
+- [ ] Set `APP_URL=https://your-domain.com`
+- [ ] Set `SESSION_SECURE_COOKIE=true`
+- [ ] Redirect HTTP to HTTPS at web server level
+- [ ] Enable HSTS header
+- [ ] Test with SSL Labs (https://www.ssllabs.com/ssltest/)
+
+**Nginx HTTPS Configuration Example:**
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name vpn.example.com;
+
+    ssl_certificate /etc/ssl/certs/vpn.example.com.crt;
+    ssl_certificate_key /etc/ssl/private/vpn.example.com.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+
+    # HSTS
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+
+# Redirect HTTP to HTTPS
+server {
+    listen 80;
+    server_name vpn.example.com;
+    return 301 https://$server_name$request_uri;
+}
+```
+
+### Firewall Configuration
+
+**Recommended rules:**
+
+```bash
+# Allow HTTPS from anywhere
+sudo ufw allow 443/tcp
+
+# Allow SSH only from corporate network
+sudo ufw allow from 203.0.113.0/24 to any port 22
+
+# Allow database only from localhost
+sudo ufw deny 3306/tcp
+sudo ufw allow from 127.0.0.1 to any port 3306
+
+# Enable firewall
+sudo ufw enable
+```
+
+**Principles:**
+- Only expose HTTPS (port 443) to the internet
+- Restrict SSH access to known IP ranges
+- Never expose database directly to the internet
+- Use VPN or jump host for administrative access
+- Keep firewall rules minimal and well-documented
+
+## Backup & Disaster Recovery
+
+### What to Back Up
+
+<CardGroup cols={2}>
+  <Card title="Database" icon="database">
+    Complete database with users, resources, and logs
+  </Card>
+  <Card title="Environment Config" icon="file">
+    `.env` file with all configuration (store securely)
+  </Card>
+  <Card title="Application Code" icon="code">
+    Version-controlled, but back up custom modifications
+  </Card>
+  <Card title="SSL Certificates" icon="certificate">
+    Private keys and certificates (encrypted storage)
+  </Card>
+</CardGroup>
+
+### Backup Schedule
+
+**Database:**
+- **Frequency:** Daily (minimum), hourly (recommended)
+- **Retention:** 30 daily, 12 weekly, 12 monthly
+- **Location:** Off-site, encrypted
+
+**Configuration:**
+- **Frequency:** After any change
+- **Retention:** Version controlled
+- **Location:** Secure secrets management system
+
+### Automated Database Backup
+
+```bash
+#!/bin/bash
+# /usr/local/bin/backup-netbird-db.sh
+
+set -e
+
+BACKUP_DIR="/var/backups/netbird"
+DATE=$(date +%Y%m%d_%H%M%S)
+FILENAME="netbird_${DATE}.sql.gz"
+
+# Create backup
+mysqldump -u netbird_user -p${DB_PASSWORD} netbird_production | gzip > ${BACKUP_DIR}/${FILENAME}
+
+# Encrypt backup
+gpg --encrypt --recipient admin@example.com ${BACKUP_DIR}/${FILENAME}
+rm ${BACKUP_DIR}/${FILENAME}
+
+# Upload to S3 (or other offsite storage)
+aws s3 cp ${BACKUP_DIR}/${FILENAME}.gpg s3://company-backups/netbird/
+
+# Cleanup old backups (keep 30 days)
+find ${BACKUP_DIR} -name "netbird_*.sql.gz.gpg" -mtime +30 -delete
+
+echo "Backup completed: ${FILENAME}.gpg"
+```
+
+**Cron schedule:**
+```bash
+# Daily at 2 AM
+0 2 * * * /usr/local/bin/backup-netbird-db.sh
+```
+
+### Disaster Recovery Procedure
+
+**Steps to restore:**
+
+1. **Provision new server** with same OS version
+2. **Install dependencies** (PHP, MySQL, etc.)
+3. **Clone application** from version control
+4. **Restore `.env` file** from secure backup
+5. **Restore database** from latest backup
+6. **Restore SSL certificates**
+7. **Run migrations** if needed: `php artisan migrate`
+8. **Test application** functionality
+9. **Update DNS** if IP changed
+10. **Verify OAuth** callbacks still work
+
+**Recovery Time Objective (RTO):** Target 4 hours
+**Recovery Point Objective (RPO):** Target 1 hour (based on backup frequency)
+
+<Tip>
+**Test your backups regularly!** Perform a recovery drill quarterly to ensure:
+- Backups are complete and restorable
+- Recovery procedures are documented and accurate
+- Team members know their roles in recovery
+- RTO/RPO targets are achievable
+</Tip>
+
+## Operational Security
+
+### Security Audit Schedule
+
+**Quarterly:**
+- Review access logs
+- Audit user accounts
+- Check for outdated dependencies: `composer outdated`
+- Review security advisories
+- Test backup restoration
+
+**Annually:**
+- Rotate API tokens
+- Rotate SSL certificates (if not automated)
+- Review and update security policies
+- Conduct penetration testing
+- Update disaster recovery documentation
+
+### Dependency Management
+
+**Keep dependencies updated:**
+
+```bash
+# Check for security vulnerabilities
+composer audit
+
+# Update dependencies
+composer update
+
+# Update Laravel framework
+php artisan about
+
+# Check PHP version support
+php -v
+```
+
+<Warning>
+Always test updates in staging environment before applying to production.
+</Warning>
+
+**Subscribe to security notifications:**
+- Laravel Security Announcements
+- PHP Security Advisories
+- NetBird Status Updates
+- GitHub Security Alerts (if using GitHub for code hosting)
+
+### Incident Response
+
+**If you suspect a security breach:**
+
+1. **Contain**
+   - Take application offline if necessary
+   - Revoke compromised API tokens immediately
+   - Lock compromised user accounts
+
+2. **Investigate**
+   - Review activity logs for unauthorized access
+   - Check system logs for intrusion attempts
+   - Identify scope of compromise
+
+3. **Remediate**
+   - Patch vulnerabilities
+   - Rotate all credentials
+   - Reset user sessions: `php artisan session:flush`
+   - Restore from backup if needed
+
+4. **Document**
+   - Record timeline of events
+   - Document actions taken
+   - Identify root cause
+   - Create post-mortem report
+
+5. **Prevent**
+   - Implement additional controls
+   - Update security procedures
+   - Conduct team training
+   - Monitor for similar attacks
+
+## Compliance Considerations
+
+### Data Privacy
+
+**Personal data stored:**
+- User names (from Google OAuth)
+- Email addresses
+- User avatars
+- IP addresses (in logs)
+- Activity timestamps
+
+**Compliance requirements:**
+- GDPR (if EU users)
+- CCPA (if California users)
+- SOC 2 (if enterprise customers)
+- HIPAA (if healthcare data)
+
+<Note>
+Consult legal counsel to determine which regulations apply to your organization and implement appropriate controls.
+</Note>
+
+### Data Subject Rights
+
+**Be prepared to handle:**
+
+**Right to access:**
+```sql
+-- Export user's data
+SELECT * FROM users WHERE email = 'user@example.com';
+SELECT * FROM resources WHERE user_id = ?;
+SELECT * FROM resource_logs WHERE performed_by = 'User Name';
+```
+
+**Right to deletion:**
+```sql
+-- Delete user's data (cascade should handle resources)
+DELETE FROM users WHERE email = 'user@example.com';
+
+-- Or anonymize logs
+UPDATE resource_logs 
+SET performed_by = 'Deleted User', 
+    email = 'deleted@example.com' 
+WHERE performed_by = 'User Name';
+```
+
+**Right to rectification:**
+- Users can update their own resource descriptions
+- Admins can correct data on behalf of users
+- Activity logs are immutable by design
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Overview" icon="shield-check" href="/security/overview">
+    Return to security overview
+  </Card>
+  <Card title="Configuration" icon="gear" href="/security/configuration">
+    Review security configuration
+  </Card>
+  <Card title="Deployment" icon="rocket" href="/deployment/overview">
+    Learn about secure deployment
+  </Card>
+</CardGroup>

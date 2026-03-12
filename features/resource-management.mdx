@@ -1,0 +1,237 @@
+---
+title: Resource Management
+description: Learn how to manage network resources including IP addresses, CIDRs, and domains in NetBird Selfservice
+---
+
+Resource management is the core feature of NetBird Selfservice, allowing you to create, update, enable/disable, and delete network resources that define what endpoints users can access through the VPN.
+
+## What Are Resources?
+
+Resources in NetBird represent network endpoints that users can access. Each resource consists of:
+
+- **Name**: A descriptive identifier for the resource
+- **Address**: The network address (IP, CIDR, or domain)
+- **Description**: Optional details about the resource
+- **Enabled/Disabled**: Control whether the resource is active
+- **Owner**: The user who created the resource
+
+## Supported Address Types
+
+NetBird Selfservice supports three types of resource addresses:
+
+<CardGroup cols={3}>
+  <Card title="IP Addresses" icon="network-wired">
+    Individual IPv4 or IPv6 addresses
+    
+    Examples:
+    - `192.168.1.100`
+    - `2001:db8::1`
+  </Card>
+  
+  <Card title="CIDR Ranges" icon="layer-group">
+    Network ranges in CIDR notation
+    
+    Examples:
+    - `10.50.0.0/24`
+    - `192.168.1.0/28`
+  </Card>
+  
+  <Card title="Domain Names" icon="globe">
+    Fully qualified domain names with optional wildcards
+    
+    Examples:
+    - `api.example.com`
+    - `*.internal.company.com`
+  </Card>
+</CardGroup>
+
+## Address Validation Rules
+
+When adding or editing resources, addresses are validated using the `ValidResourceAddress` rule to ensure network security:
+
+### Blocked Address Ranges
+
+The following address ranges are **blocked** to prevent security issues:
+
+```php
+// Blocked CIDR ranges (from ValidResourceAddress.php:17-30)
+'0.0.0.0/0'      // All IPv4 traffic
+'::/0'           // All IPv6 traffic
+'0.0.0.0/1'      // Half of all IPv4 traffic
+'128.0.0.0/1'    // Other half of IPv4 traffic
+'10.0.0.0/8'     // Private network (Class A)
+'172.16.0.0/12'  // Private network (Class B)
+'192.168.0.0/16' // Private network (Class C)
+'127.0.0.0/8'    // Loopback
+'169.254.0.0/16' // Link-local
+'224.0.0.0/4'    // Multicast
+'240.0.0.0/4'    // Reserved
+'255.255.255.255/32' // Broadcast
+```
+
+<Warning>
+  Wildcard patterns like `*`, `*.*`, `*.*.*.*` are also blocked as they would match all traffic.
+</Warning>
+
+### Domain Validation
+
+Domain names must meet these requirements:
+
+- Valid DNS format with proper labels
+- Maximum 253 characters total length
+- Each label maximum 63 characters
+- No consecutive dots (`.`)
+- Support for wildcard subdomains (`*.example.com`)
+
+## Creating Resources
+
+<Steps>
+  <Step title="Navigate to Resources">
+    From the dashboard, click on the "Resources" section to view all your resources.
+  </Step>
+  
+  <Step title="Add New Resource">
+    Click the "Add Resource" button to open the creation form.
+  </Step>
+  
+  <Step title="Fill in Details">
+    Enter the resource information:
+    - **Name**: Choose a descriptive name (e.g., "Production API Server")
+    - **Address**: Enter a valid IP, CIDR, or domain
+    - **Description**: Add optional details about the resource
+    - **Enabled**: Toggle whether the resource should be active immediately
+  </Step>
+  
+  <Step title="Submit or Request">
+    - **Admin users**: Resources are created immediately
+    - **Non-admin users**: A request is submitted for admin approval
+  </Step>
+</Steps>
+
+<Note>
+  When you create a resource, it's logged in the activity log with action type `created` for audit purposes.
+</Note>
+
+## Updating Resources
+
+You can modify existing resources to change their configuration:
+
+<Steps>
+  <Step title="Select Resource">
+    From the resources list, find the resource you want to edit.
+  </Step>
+  
+  <Step title="Edit Details">
+    Click the edit button to modify:
+    - Resource name
+    - Network address
+    - Description
+    - Enabled/disabled status
+  </Step>
+  
+  <Step title="Save Changes">
+    Submit your changes. The resource will be updated in NetBird immediately.
+  </Step>
+</Steps>
+
+<Tip>
+  Each update is tracked in the activity log, preserving a complete history of all changes to the resource.
+</Tip>
+
+## Enabling and Disabling Resources
+
+You can quickly toggle resources on or off without deleting them:
+
+- **Enable**: Makes the resource accessible through the VPN
+- **Disable**: Temporarily blocks access to the resource
+
+This is implemented via the `ToggleResourceAction` which flips the `enabled` status and logs the action.
+
+```php
+// From ToggleResourceAction.php:38
+ResourceLog::logAction(
+    action: $newEnabled ? ResourceAction::Enabled->value : ResourceAction::Disabled->value,
+    resourceName: $resourceData['name'],
+    netbirdId: $resourceId,
+    resourceAddress: $resourceData['address'],
+    performedBy: $user->name,
+    changes: ['enabled' => $newEnabled]
+);
+```
+
+## Deleting Resources
+
+To permanently remove a resource:
+
+<Steps>
+  <Step title="Select Resource">
+    Identify the resource you want to delete from your resources list.
+  </Step>
+  
+  <Step title="Confirm Deletion">
+    Click the delete button and confirm the action.
+  </Step>
+  
+  <Step title="Resource Removed">
+    The resource is deleted from both NetBird and the local database.
+  </Step>
+</Steps>
+
+<Warning>
+  Resource deletion is permanent and cannot be undone. Make sure you really want to remove the resource before confirming.
+</Warning>
+
+## Ownership Controls
+
+Resource ownership is tracked to ensure proper access control:
+
+- Every resource is associated with a `user_id` (the owner)
+- Resources also track `created_by` (the name of the creator)
+- Ownership is checked via the `isOwnedBy()` method on the Resource model
+
+```php
+// From Resource.php:22-25
+public function isOwnedBy(User $user): bool
+{
+    return $this->user_id === $user->id;
+}
+```
+
+This ensures that users can only manage their own resources, unless they have admin privileges.
+
+## Implementation Details
+
+Resources are managed through dedicated action classes that handle the business logic:
+
+| Action | Class | Description |
+|--------|-------|-------------|
+| Create | `CreateResourceAction` | Creates a new resource in NetBird |
+| Update | `UpdateResourceAction` | Modifies an existing resource |
+| Delete | `DeleteResourceAction` | Removes a resource |
+| Toggle | `ToggleResourceAction` | Enables/disables a resource |
+
+All actions:
+- Interact with the NetBird API via `NetbirdService`
+- Log activities using `ResourceLog::logAction()`
+- Track changes for audit purposes
+- Associate resources with the acting user
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Descriptive Names" icon="tag">
+    Name resources clearly so team members can identify them easily (e.g., "Production DB Cluster" instead of "DB1")
+  </Card>
+  
+  <Card title="Validate Before Creating" icon="shield-check">
+    Double-check IP addresses and domain names to avoid typos that could create security issues
+  </Card>
+  
+  <Card title="Document with Descriptions" icon="file-lines">
+    Use the description field to note important details like purpose, owner team, or access requirements
+  </Card>
+  
+  <Card title="Disable Instead of Delete" icon="toggle-off">
+    For temporary changes, disable resources rather than deleting them to preserve configuration
+  </Card>
+</CardGroup>

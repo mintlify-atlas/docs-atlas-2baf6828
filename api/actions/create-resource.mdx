@@ -1,0 +1,167 @@
+---
+title: CreateResourceAction
+description: Create a new resource directly in NetBird
+---
+
+## Overview
+
+The `CreateResourceAction` class handles the creation of new resources directly in NetBird. It creates the resource via the NetBird API, stores a reference in the local database, and logs the action for audit purposes.
+
+## Constructor Dependencies
+
+The action is instantiated with the following dependency:
+
+<ParamField path="netbirdService" type="NetbirdService" required>
+  Service class for interacting with the NetBird API
+</ParamField>
+
+## Method Signature
+
+```php
+public function execute(
+    string $name,
+    string $address,
+    ?string $description,
+    bool $enabled,
+    string $groupId,
+    User $user
+): array
+```
+
+## Parameters
+
+<ParamField path="name" type="string" required>
+  The name of the resource to create
+</ParamField>
+
+<ParamField path="address" type="string" required>
+  The network address of the resource (e.g., IP address or hostname)
+</ParamField>
+
+<ParamField path="description" type="string|null" required>
+  Optional description of the resource. Can be `null`
+</ParamField>
+
+<ParamField path="enabled" type="bool" required>
+  Whether the resource should be enabled upon creation
+</ParamField>
+
+<ParamField path="groupId" type="string" required>
+  The NetBird group ID to associate the resource with
+</ParamField>
+
+<ParamField path="user" type="User" required>
+  The user performing the action (used for audit logging)
+</ParamField>
+
+## Return Value
+
+<ResponseField name="return" type="array">
+  Returns an array containing the created resource data from NetBird:
+  
+  <ResponseField name="id" type="string">
+    The unique NetBird resource ID
+  </ResponseField>
+  
+  <ResponseField name="name" type="string">
+    The resource name
+  </ResponseField>
+  
+  <ResponseField name="address" type="string">
+    The resource network address
+  </ResponseField>
+  
+  <ResponseField name="description" type="string|null">
+    The resource description (nullable)
+  </ResponseField>
+  
+  <ResponseField name="enabled" type="bool">
+    Whether the resource is enabled
+  </ResponseField>
+</ResponseField>
+
+## Side Effects
+
+This action performs the following side effects:
+
+1. **NetBird API Call**: Creates a new resource in NetBird via `NetbirdService::createResource()`
+2. **Database Insert**: Creates a new `Resource` record with:
+   - `netbird_id`: The ID returned from NetBird
+   - `user_id`: The ID of the user creating the resource
+   - `created_by`: The name of the user creating the resource
+3. **Audit Log**: Creates a `ResourceLog` entry with action type `Created` and tracks all resource attributes
+
+## Example Usage
+
+<CodeGroup>
+```php Example
+use App\Actions\CreateResourceAction;
+use App\Services\NetbirdService;
+use App\Models\User;
+
+// Instantiate the action with dependencies
+$netbirdService = app(NetbirdService::class);
+$action = new CreateResourceAction($netbirdService);
+
+// Execute the action
+$user = User::find(1);
+$result = $action->execute(
+    name: 'Production Database',
+    address: '10.0.1.50',
+    description: 'Main PostgreSQL database server',
+    enabled: true,
+    groupId: 'grp_abc123',
+    user: $user
+);
+
+// Result contains the created resource data
+echo $result['id']; // e.g., "res_xyz789"
+echo $result['name']; // "Production Database"
+```
+
+```php Using Dependency Injection
+use App\Actions\CreateResourceAction;
+use App\Models\User;
+
+class ResourceController
+{
+    public function store(
+        Request $request,
+        CreateResourceAction $action
+    ) {
+        $validated = $request->validate([
+            'name' => 'required|string',
+            'address' => 'required|string',
+            'description' => 'nullable|string',
+            'enabled' => 'required|boolean',
+            'group_id' => 'required|string',
+        ]);
+
+        $resource = $action->execute(
+            name: $validated['name'],
+            address: $validated['address'],
+            description: $validated['description'] ?? null,
+            enabled: $validated['enabled'],
+            groupId: $validated['group_id'],
+            user: $request->user()
+        );
+
+        return response()->json($resource, 201);
+    }
+}
+```
+</CodeGroup>
+
+## Error Scenarios
+
+<Warning>
+  If the NetBird API call fails (e.g., invalid group ID, network error), the action will throw an exception before creating database records. The database transaction ensures no partial data is saved.
+</Warning>
+
+<Note>
+  The action logs all resource attributes in the audit log, including the user who performed the action and when it occurred. This provides full traceability for compliance and debugging.
+</Note>
+
+## Source Reference
+
+Implementation: `/home/daytona/workspace/source/app/Actions/CreateResourceAction.php:24`
